@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: auto-ledger-backend
+  config:
+    # 로컬 민감정보 파일(application-secret.yml)이 존재하면 자동으로 불러와 덮어씀
+    import: optional:classpath:application-secret.yml
+  datasource:
+    # H2 파일 모드: 로컬에서 서버를 껐다 켜도 ~/ledger-db 폴더에 데이터가 영구 유지됨
+    url: jdbc:h2:file:~/ledger-db/ledger_data;AUTO_SERVER=TRUE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 100
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+server:
+  port: 8080
+
+ledger:
+  file:
+    # 실제 비밀번호는 application-secret.yml 또는 환경변수 LEDGER_FILE_PASSWORD에 설정
+    password: ${LEDGER_FILE_PASSWORD:}
+  mail:
+    enabled: ${LEDGER_MAIL_ENABLED:false}
+    imap-host: ${LEDGER_MAIL_HOST:imap.naver.com}
+    imap-port: ${LEDGER_MAIL_PORT:993}
+    username: ${LEDGER_MAIL_USERNAME:}
+    password: ${LEDGER_MAIL_PASSWORD:}
