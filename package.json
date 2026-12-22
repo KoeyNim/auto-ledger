@@ -1,0 +1,19 @@
+{
+  "name": "auto-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spring Boot + React 개인용 자동 가계부 모노레포 실행 스크립트",
+  "scripts": {
+    "dev": "concurrently -n BACK,FRONT -c cyan,magenta \"npm run backend\" \"npm run frontend\"",
+    "dev:mock": "concurrently -n BACK,FRONT -c cyan,magenta \"npm run backend:mock\" \"npm run frontend\"",
+    "dev:prod": "concurrently -n BACK,FRONT -c cyan,magenta \"npm run backend:prod\" \"npm run frontend\"",
+    "backend": "node scripts/run-backend.mjs",
+    "backend:mock": "node scripts/run-backend.mjs dev",
+    "backend:prod": "node scripts/run-backend.mjs prod",
+    "frontend": "npm --prefix frontend run dev",
+    "install:all": "npm install && npm --prefix frontend install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

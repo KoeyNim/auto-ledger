@@ -40,6 +40,9 @@ Spring Boot 4.1.2 (Java 25, Gradle 9.8.2, Spring Data JPA) 백엔드와 React (T
 auto-ledger/
 ├── .vscode/
 │   └── settings.json         # IDE Java 25 런타임 및 Gradle 연동 설정
+├── scripts/
+│   └── run-backend.mjs       # OS별 Gradle Wrapper 실행 및 종료 처리 헬퍼
+├── package.json              # 루트 동시 구동 스크립트 (npm run dev / dev:mock)
 ├── backend/                  # Spring Boot 4.1.2 + Java 25 (Gradle 9.8.2)
 │   ├── src/main/java/com/autoledger/
 │   │   ├── config/           # CORS 설정 (WebConfig)
@@ -114,49 +117,49 @@ ledger:
 
 ## 로컬 구동 방법
 
-백엔드(Spring Boot, `8080`)와 프론트엔드(Vite React, `5173`)를 **각각 별도의 터미널에서 실행**합니다.
+루트 디렉토리에서 `npm run dev` 한 줄로 **백엔드(`8080`)와 프론트엔드(`5173`)를 동시에 실행**할 수 있습니다.
 
 ### 1. 사전 요구 사항
 - **Java**: JDK 25 (`backend/gradle.properties`의 `org.gradle.java.home` 경로가 본인 PC의 JDK 25 설치 경로와 일치해야 합니다.)
 - **Node.js**: v18 이상 (npm 포함)
 
 ### 2. 최초 1회 준비 (클론 직후)
-1. **프론트엔드 의존성 설치**:
+1. **의존성 일괄 설치** (루트 + 프론트엔드):
    ```powershell
-   cd frontend
-   npm install
+   npm run install:all
    ```
 2. **로컬 비밀번호/메일 설정** *(엑셀 암호 해제 및 이메일 동기화 사용 시)*:
    - 위 안내에 따라 `backend/src/main/resources/application-secret.yml` 파일을 작성합니다.
 
-### 3. 서버 실행 (터미널 2개 사용)
+### 3. 한 번에 동시 실행 (추천)
 
-#### ① 터미널 1 — Backend 실행 (포트: `8080`, 먼저 실행 권장)
+프로젝트 루트(`auto-ledger/`)에서 아래 명령어 중 하나를 실행합니다. 하나의 터미널에 `[BACK]`, `[FRONT]` 로그가 색상으로 구분되어 출력되며, `Ctrl + C` 한 번으로 둘 다 종료됩니다.
+
 ```powershell
-cd backend
-.\gradlew.bat bootRun
-```
-*(macOS / Linux 환경은 `./gradlew bootRun` 실행)*
-
-- **환경별 실행 (Mock 데이터 ON/OFF)**:
-  - **기본 / 실사용 실행 (`ledger.mock.enabled=false`)**: 기본 카테고리만 생성되며 가짜(Mock) 거래 내역은 넣지 않습니다.
-  - **개발/테스트 프로필 (`dev`, Mock 데이터 ON)**:
-    ```powershell
-    .\gradlew.bat bootRun --args="--spring.profiles.active=dev"
-    ```
-  - **운영 프로필 (`prod`, Mock 데이터 OFF, H2 콘솔 OFF)**:
-    ```powershell
-    .\gradlew.bat bootRun --args="--spring.profiles.active=prod"
-    ```
-  - 또는 `application.yml` / `application-secret.yml`에서 `ledger.mock.enabled: true` / `false`로 직접 제어할 수 있습니다.
-- 콘솔에 `Started AutoLedgerBackendApplication` 로그가 출력되면 준비 완료입니다.
-- `ledger.mail.enabled: true`인 경우 기동 시 미수집 이메일을 자동으로 동기화합니다.
-
-#### ② 터미널 2 — Frontend 실행 (포트: `5173`)
-```powershell
-cd frontend
+# 기본 / 실사용 모드 (Mock 데이터 OFF)
 npm run dev
+
+# 개발 / 테스트 모드 (dev 프로필, Mock 데이터 ON + SQL 로그 ON)
+npm run dev:mock
+
+# 운영 / 실사용 프로필 (prod 프로필, Mock 데이터 OFF + H2 콘솔 OFF)
+npm run dev:prod
 ```
+
+<details>
+<summary>개별 터미널로 따로 실행하고 싶은 경우</summary>
+
+* **터미널 1 — Backend 실행 (포트: `8080`)**:
+  ```powershell
+  npm run backend        # 또는 cd backend && .\gradlew.bat bootRun
+  npm run backend:mock   # dev 프로필 (Mock 데이터 ON)
+  ```
+* **터미널 2 — Frontend 실행 (포트: `5173`)**:
+  ```powershell
+  npm run frontend       # 또는 cd frontend && npm run dev
+  ```
+
+</details>
 
 ### 4. 접속 및 연동 확인
 - **가계부 대시보드**: `http://localhost:5173`
