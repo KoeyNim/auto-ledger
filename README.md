@@ -41,7 +41,7 @@ auto-ledger/
 ├── .vscode/
 │   └── settings.json         # IDE Java 25 런타임 및 Gradle 연동 설정
 ├── scripts/
-│   └── run-backend.mjs       # OS별 Gradle Wrapper 실행 및 종료 처리 헬퍼
+│   └── dev.mjs               # 백엔드·프론트엔드 로컬 동시 구동 및 깔끔한 종료 스크립트 (외부 의존성 없음)
 ├── package.json              # 루트 동시 구동 스크립트 (npm run dev / dev:mock)
 ├── backend/                  # Spring Boot 4.1.2 + Java 25 (Gradle 9.8.2)
 │   ├── src/main/java/com/autoledger/
@@ -60,7 +60,7 @@ auto-ledger/
 │   │   ├── application-secret.yml # 로컬 전용 민감정보 설정 (.gitignore 제외 대상)
 │   │   └── schema-reference.sql   # DDL 스키마 레퍼런스
 │   ├── build.gradle
-│   └── gradle.properties     # 로컬 JDK 25 경로 지정
+│   └── gradle.properties.example # 로컬 JDK 25 경로 설정 예시 (실제 gradle.properties는 Git 제외)
 └── frontend/                 # React 18 + TypeScript + Vite + Tailwind CSS
     ├── src/
     │   ├── types/ledger.ts   # TxType, SourceType, CategoryColor, DefaultCategoryName 상수 및 타입
@@ -104,6 +104,7 @@ ledger:
 
 | 프로퍼티 | 환경 변수 | 기본값 | 설명 |
 | :--- | :--- | :---: | :--- |
+| `ledger.cors.allowed-origins` | `LEDGER_CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | CORS 허용 프론트엔드 도메인 (쉼표로 복수 지정 가능) |
 | `ledger.init.default-categories-enabled` | `LEDGER_DEFAULT_CATEGORIES_ENABLED` | `true` | 최초 기동 시 기본 카테고리·자동분류 룰 생성 여부 |
 | `ledger.mock.enabled` | `LEDGER_MOCK_ENABLED` | `false` | 개발/테스트용 Mock 거래 내역 생성 여부 (`dev` 프로필에서 `true`) |
 | `ledger.file.password` | `LEDGER_FILE_PASSWORD` | *(빈 값)* | 암호 걸린 엑셀/ZIP 파일 해제 비밀번호 |
@@ -120,11 +121,11 @@ ledger:
 루트 디렉토리에서 `npm run dev` 한 줄로 **백엔드(`8080`)와 프론트엔드(`5173`)를 동시에 실행**할 수 있습니다.
 
 ### 1. 사전 요구 사항
-- **Java**: JDK 25 (`backend/gradle.properties`의 `org.gradle.java.home` 경로가 본인 PC의 JDK 25 설치 경로와 일치해야 합니다.)
+- **Java**: JDK 25 (시스템 `JAVA_HOME`이 JDK 25가 아니라면 `backend/gradle.properties.example`을 `backend/gradle.properties`로 복사해 경로를 지정하세요.)
 - **Node.js**: v18 이상 (npm 포함)
 
 ### 2. 최초 1회 준비 (클론 직후)
-1. **의존성 일괄 설치** (루트 + 프론트엔드):
+1. **프론트엔드 의존성 설치**:
    ```powershell
    npm run install:all
    ```

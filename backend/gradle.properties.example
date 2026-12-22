@@ -1,0 +1,5 @@
+# 로컬 PC의 기본 JAVA_HOME이 JDK 25가 아닌 경우,
+# 이 파일을 gradle.properties로 복사한 뒤 본인 PC의 JDK 25 경로를 입력하세요.
+# (gradle.properties는 .gitignore에 등록되어 Git에 커밋되지 않습니다.)
+org.gradle.java.home=D:/W/java/jdk-25.0.5.0.3
+org.gradle.java.installations.paths=D:/W/java/jdk-25.0.5.0.3

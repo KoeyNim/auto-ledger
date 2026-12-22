@@ -32,6 +32,9 @@ server:
   port: 8080
 
 ledger:
+  cors:
+    # 쉼표(,)로 여러 도메인 지정 가능 (배포 시 환경변수 LEDGER_CORS_ALLOWED_ORIGINS로 덮어쓰기)
+    allowed-origins: ${LEDGER_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   init:
     # 최초 구동 시 기본 카테고리 및 자동 분류 룰 생성 여부
     default-categories-enabled: ${LEDGER_DEFAULT_CATEGORIES_ENABLED:true}

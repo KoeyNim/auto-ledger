@@ -8,6 +8,7 @@ build/
 ### Secrets & Local Config ###
 **/application-secret.yml
 **/application-local.yml
+gradle.properties
 *.mv.db
 *.trace.db
 

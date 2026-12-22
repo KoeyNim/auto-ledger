@@ -50,6 +50,14 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+tasks.named('bootRun') {
+	jvmArgs = [
+		'-Dfile.encoding=UTF-8',
+		'-Dstdout.encoding=UTF-8',
+		'-Dstderr.encoding=UTF-8'
+	]
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

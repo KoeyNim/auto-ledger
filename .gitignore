@@ -18,6 +18,7 @@ replay_pid*
 # Secrets & Local DB
 **/application-secret.yml
 **/application-local.yml
+backend/gradle.properties
 *.mv.db
 *.trace.db
 .env
