@@ -4,6 +4,7 @@ import com.autoledger.dto.AssignCategoryRequest;
 import com.autoledger.dto.CategoryDto;
 import com.autoledger.dto.ManualTransactionRequest;
 import com.autoledger.dto.TransactionDto;
+import com.autoledger.enums.SourceType;
 import com.autoledger.service.LedgerIngestService;
 import com.autoledger.service.MailSyncService;
 import com.autoledger.service.TransactionCommandService;
@@ -85,7 +86,7 @@ public class LedgerImportController {
 	 */
 	@PostMapping("/upload")
 	public ResponseEntity<Map<String, Object>> uploadFile(@RequestParam("file") MultipartFile file) throws Exception {
-		int count = ingestService.processFileStream(file.getOriginalFilename(), file.getInputStream(), "EXCEL");
+		int count = ingestService.processFileStream(file.getOriginalFilename(), file.getInputStream(), SourceType.EXCEL);
 		return ResponseEntity.ok(Map.of("result", "SUCCESS", "processedCount", count));
 	}
 

@@ -1,74 +1,63 @@
 import React, { useEffect, useMemo, useState } from 'react'
-
-export interface Category {
-  categoryId: number
-  name: string
-  txType: 'INCOME' | 'EXPENSE' | 'TRANSFER'
-  colorCode: string
-  sortOrder?: number
-}
-
-export interface Transaction {
-  txId: number
-  txDate: string // 'YYYY.MM.DD HH:mm'
-  txType: 'INCOME' | 'EXPENSE' | 'TRANSFER'
-  amount: number
-  storeName: string
-  paymentMethod: string
-  category: Category | null
-  memo?: string
-  sourceType: 'EMAIL' | 'EXCEL' | 'MANUAL'
-}
+import {
+  Category,
+  CategoryColor,
+  DefaultCategoryName,
+  SourceType,
+  TX_TYPE_LABEL,
+  Transaction,
+  TxType,
+} from './types/ledger'
 
 const DEFAULT_CATEGORIES: Category[] = [
-  { categoryId: 1, name: '식비', txType: 'EXPENSE', colorCode: '#EF4444' },
-  { categoryId: 2, name: '카페/간식', txType: 'EXPENSE', colorCode: '#F59E0B' },
-  { categoryId: 3, name: '교통/차량', txType: 'EXPENSE', colorCode: '#3B82F6' },
-  { categoryId: 4, name: '쇼핑/생활', txType: 'EXPENSE', colorCode: '#8B5CF6' },
-  { categoryId: 5, name: '고정지출', txType: 'EXPENSE', colorCode: '#6B7280' },
-  { categoryId: 6, name: '급여/수입', txType: 'INCOME', colorCode: '#10B981' },
+  { categoryId: 1, name: DefaultCategoryName.FOOD, txType: TxType.EXPENSE, colorCode: CategoryColor.RED },
+  { categoryId: 2, name: DefaultCategoryName.CAFE, txType: TxType.EXPENSE, colorCode: CategoryColor.AMBER },
+  { categoryId: 3, name: DefaultCategoryName.TRANSPORT, txType: TxType.EXPENSE, colorCode: CategoryColor.BLUE },
+  { categoryId: 4, name: DefaultCategoryName.SHOPPING, txType: TxType.EXPENSE, colorCode: CategoryColor.PURPLE },
+  { categoryId: 5, name: DefaultCategoryName.FIXED, txType: TxType.EXPENSE, colorCode: CategoryColor.GRAY },
+  { categoryId: 6, name: DefaultCategoryName.SALARY, txType: TxType.INCOME, colorCode: CategoryColor.EMERALD },
 ]
 
 const SAMPLE_TRANSACTIONS: Transaction[] = [
   {
     txId: 100,
     txDate: '2026.11.01 09:00',
-    txType: 'INCOME',
+    txType: TxType.INCOME,
     amount: 4500000,
     storeName: '월급여 입금',
     paymentMethod: '토스뱅크',
     category: DEFAULT_CATEGORIES[5],
-    sourceType: 'EXCEL',
+    sourceType: SourceType.EXCEL,
   },
   {
     txId: 101,
     txDate: '2026.11.14 12:30',
-    txType: 'EXPENSE',
+    txType: TxType.EXPENSE,
     amount: 9500,
     storeName: '김밥천국 강남점',
     paymentMethod: '신한카드',
     category: null, // 미분류 상태
-    sourceType: 'EMAIL',
+    sourceType: SourceType.EMAIL,
   },
   {
     txId: 102,
     txDate: '2026.11.14 08:50',
-    txType: 'EXPENSE',
+    txType: TxType.EXPENSE,
     amount: 4500,
     storeName: '스타벅스 코리아',
     paymentMethod: '토스뱅크',
     category: DEFAULT_CATEGORIES[1],
-    sourceType: 'EMAIL',
+    sourceType: SourceType.EMAIL,
   },
   {
     txId: 103,
     txDate: '2026.11.12 08:40',
-    txType: 'EXPENSE',
+    txType: TxType.EXPENSE,
     amount: 14200,
     storeName: '코레일유통',
     paymentMethod: '국민카드',
     category: DEFAULT_CATEGORIES[2],
-    sourceType: 'EXCEL',
+    sourceType: SourceType.EXCEL,
   },
 ]
 
@@ -97,7 +86,7 @@ export default function App() {
   // 수동 입력 폼 State
   const [manualForm, setManualForm] = useState(() => ({
     txDate: getTodayLocalDateString(),
-    txType: 'EXPENSE' as 'INCOME' | 'EXPENSE' | 'TRANSFER',
+    txType: TxType.EXPENSE as TxType,
     storeName: '',
     amount: '',
     paymentMethod: '현금',
@@ -252,18 +241,18 @@ export default function App() {
       storeName: manualForm.storeName.trim(),
       paymentMethod: manualForm.paymentMethod || '현금',
       category: selectedCat,
-      sourceType: 'MANUAL',
+      sourceType: SourceType.MANUAL,
     }
     setTransactions((prev) => [newTx, ...prev])
     setManualForm({ ...manualForm, storeName: '', amount: '' })
   }
 
   const totalIncome = useMemo(
-    () => transactions.filter((t) => t.txType === 'INCOME').reduce((sum, t) => sum + t.amount, 0),
+    () => transactions.filter((t) => t.txType === TxType.INCOME).reduce((sum, t) => sum + t.amount, 0),
     [transactions]
   )
   const totalExpense = useMemo(
-    () => transactions.filter((t) => t.txType === 'EXPENSE').reduce((sum, t) => sum + t.amount, 0),
+    () => transactions.filter((t) => t.txType === TxType.EXPENSE).reduce((sum, t) => sum + t.amount, 0),
     [transactions]
   )
   const netSavings = totalIncome - totalExpense
@@ -272,8 +261,8 @@ export default function App() {
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
       if (filterMode === 'UNCLASSIFIED' && t.category !== null) return false
-      if (filterMode === 'EXPENSE' && t.txType !== 'EXPENSE') return false
-      if (filterMode === 'INCOME' && t.txType !== 'INCOME') return false
+      if (filterMode === 'EXPENSE' && t.txType !== TxType.EXPENSE) return false
+      if (filterMode === 'INCOME' && t.txType !== TxType.INCOME) return false
       if (searchKeyword.trim() && !t.storeName.toLowerCase().includes(searchKeyword.trim().toLowerCase())) {
         return false
       }
@@ -314,9 +303,9 @@ export default function App() {
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, { name: string; colorCode: string; sum: number }>()
     for (const tx of transactions) {
-      if (tx.txType !== 'EXPENSE') continue
+      if (tx.txType !== TxType.EXPENSE) continue
       const key = tx.category ? tx.category.name : '미분류'
-      const color = tx.category ? tx.category.colorCode : '#F59E0B'
+      const color = tx.category ? tx.category.colorCode : CategoryColor.AMBER
       const cur = map.get(key) || { name: key, colorCode: color, sum: 0 }
       cur.sum += tx.amount
       map.set(key, cur)
@@ -472,10 +461,10 @@ export default function App() {
                   <div className="flex items-center gap-4">
                     <span
                       className={`font-bold ${
-                        tx.txType === 'INCOME' ? 'text-emerald-600' : 'text-slate-900'
+                        tx.txType === TxType.INCOME ? 'text-emerald-600' : 'text-slate-900'
                       }`}
                     >
-                      {tx.txType === 'EXPENSE' ? '-' : '+'}
+                      {tx.txType === TxType.EXPENSE ? '-' : '+'}
                       {tx.amount.toLocaleString()}원
                     </span>
 
@@ -610,14 +599,14 @@ export default function App() {
                   onChange={(e) =>
                     setManualForm({
                       ...manualForm,
-                      txType: e.target.value as 'INCOME' | 'EXPENSE' | 'TRANSFER',
+                      txType: e.target.value as TxType,
                     })
                   }
                   className="rounded-lg border border-slate-200 px-3 py-2"
                 >
-                  <option value="EXPENSE">지출</option>
-                  <option value="INCOME">수입</option>
-                  <option value="TRANSFER">이체</option>
+                  <option value={TxType.EXPENSE}>{TX_TYPE_LABEL[TxType.EXPENSE]}</option>
+                  <option value={TxType.INCOME}>{TX_TYPE_LABEL[TxType.INCOME]}</option>
+                  <option value={TxType.TRANSFER}>{TX_TYPE_LABEL[TxType.TRANSFER]}</option>
                 </select>
               </div>
               <input

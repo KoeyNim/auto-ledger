@@ -1,11 +1,12 @@
 package com.autoledger.dto;
 
 import com.autoledger.entity.Category;
+import com.autoledger.enums.TxType;
 
 public record CategoryDto(
 		Long categoryId,
 		String name,
-		String txType,
+		TxType txType,
 		String colorCode,
 		Integer sortOrder
 ) {

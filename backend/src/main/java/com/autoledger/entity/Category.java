@@ -1,7 +1,11 @@
 package com.autoledger.entity;
 
+import com.autoledger.enums.CategoryColor;
+import com.autoledger.enums.TxType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,12 +33,13 @@ public class Category {
 	@Column(nullable = false, length = 50)
 	private String name;
 
+	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
-	private String txType; // INCOME, EXPENSE, TRANSFER
+	private TxType txType;
 
 	@Column(length = 10)
 	@Builder.Default
-	private String colorCode = "#3B82F6";
+	private String colorCode = CategoryColor.BLUE.getHexCode();
 
 	@Builder.Default
 	private Integer sortOrder = 0;

@@ -1,0 +1,8 @@
+# 개발/테스트 환경 프로필 (--spring.profiles.active=dev)
+spring:
+  jpa:
+    show-sql: true
+
+ledger:
+  mock:
+    enabled: true

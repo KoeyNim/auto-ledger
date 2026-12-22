@@ -1,7 +1,11 @@
 package com.autoledger.entity;
 
+import com.autoledger.enums.SourceType;
+import com.autoledger.enums.TxType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -50,8 +54,9 @@ public class LedgerTransaction {
 	@Column(name = "tx_date", nullable = false)
 	private LocalDateTime txDate;
 
+	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
-	private String txType; // INCOME, EXPENSE, TRANSFER
+	private TxType txType;
 
 	@Column(nullable = false)
 	private Long amount;
@@ -69,8 +74,9 @@ public class LedgerTransaction {
 	@Column(length = 500)
 	private String memo;
 
+	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
-	private String sourceType; // EMAIL, EXCEL, MANUAL
+	private SourceType sourceType;
 
 	@Column(name = "dedup_hash", nullable = false, unique = true, length = 64)
 	private String dedupHash;

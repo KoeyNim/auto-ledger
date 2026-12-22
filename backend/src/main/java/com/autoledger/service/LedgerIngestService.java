@@ -1,6 +1,8 @@
 package com.autoledger.service;
 
 import com.autoledger.entity.LedgerTransaction;
+import com.autoledger.enums.SourceType;
+import com.autoledger.enums.TxType;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
@@ -44,7 +46,7 @@ public class LedgerIngestService {
 	/**
 	 * 파일 스트림(ZIP 또는 XLSX/XLS)을 받아 파싱 후 DB에 저장 (메일/수동업로드 공통 사용)
 	 */
-	public int processFileStream(String fileName, InputStream inputStream, String sourceType) throws Exception {
+	public int processFileStream(String fileName, InputStream inputStream, SourceType sourceType) throws Exception {
 		if (fileName == null) {
 			throw new IllegalArgumentException("파일명이 비어 있습니다.");
 		}
@@ -60,7 +62,7 @@ public class LedgerIngestService {
 	/**
 	 * 1. 암호 걸린 ZIP 파일(뱅크샐러드 등) 임시 파일 기반으로 안전하게 압축 해제 후 엑셀 파싱
 	 */
-	private int processEncryptedZip(InputStream zipInputStream, String sourceType) throws Exception {
+	private int processEncryptedZip(InputStream zipInputStream, SourceType sourceType) throws Exception {
 		Path tempZip = Files.createTempFile("auto-ledger-", ".zip");
 		Path extractDir = Files.createTempDirectory("auto-ledger-unzip-");
 		int savedCount = 0;
@@ -130,7 +132,7 @@ public class LedgerIngestService {
 	 * 2. 엑셀 파일(암호 걸린 엑셀 및 일반 엑셀) 파싱 및 DB 저장
 	 * 뱅크샐러드('가계부 내역' 시트) 및 일반 은행/카드사 엑셀 헤더 자동 감지 지원
 	 */
-	private int parseExcelAndSave(InputStream excelStream, String sourceType) throws Exception {
+	private int parseExcelAndSave(InputStream excelStream, SourceType sourceType) throws Exception {
 		byte[] bytes = excelStream.readAllBytes();
 		Workbook workbook;
 		try {
@@ -182,32 +184,26 @@ public class LedgerIngestService {
 					long outAmount = mapping.withdrawCol >= 0 ? extractAmount(row.getCell(mapping.withdrawCol), formatter) : 0L;
 					long inAmount = mapping.depositCol >= 0 ? extractAmount(row.getCell(mapping.depositCol), formatter) : 0L;
 
-					String txType = "EXPENSE";
+					TxType txType = TxType.EXPENSE;
 					long finalAmount = Math.abs(rawAmount);
 
 					if (finalAmount == 0 && (outAmount != 0 || inAmount != 0)) {
 						if (Math.abs(outAmount) > 0) {
-							txType = "EXPENSE";
+							txType = TxType.EXPENSE;
 							finalAmount = Math.abs(outAmount);
 						} else {
-							txType = "INCOME";
+							txType = TxType.INCOME;
 							finalAmount = Math.abs(inAmount);
 						}
 					} else if (rawAmount > 0) {
-						txType = "INCOME";
+						txType = TxType.INCOME;
 					} else if (rawAmount < 0) {
-						txType = "EXPENSE";
+						txType = TxType.EXPENSE;
 					}
 
 					if (mapping.typeCol >= 0) {
 						String rawTypeCol = getCellValue(row.getCell(mapping.typeCol), formatter);
-						if (rawTypeCol.contains("지출") || rawTypeCol.contains("출금") || rawTypeCol.contains("결제")) {
-							txType = "EXPENSE";
-						} else if (rawTypeCol.contains("수입") || rawTypeCol.contains("입금")) {
-							txType = "INCOME";
-						} else if (rawTypeCol.contains("이체")) {
-							txType = "TRANSFER";
-						}
+						txType = TxType.fromRawLabel(rawTypeCol, txType);
 					}
 
 					if (finalAmount == 0) {

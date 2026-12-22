@@ -32,6 +32,12 @@ server:
   port: 8080
 
 ledger:
+  init:
+    # 최초 구동 시 기본 카테고리 및 자동 분류 룰 생성 여부
+    default-categories-enabled: ${LEDGER_DEFAULT_CATEGORIES_ENABLED:true}
+  mock:
+    # 개발/테스트용 Mock 거래 내역 생성 여부 (기본 OFF, dev 프로필 또는 true로 ON)
+    enabled: ${LEDGER_MOCK_ENABLED:false}
   file:
     # 실제 비밀번호는 application-secret.yml 또는 환경변수 LEDGER_FILE_PASSWORD에 설정
     password: ${LEDGER_FILE_PASSWORD:}

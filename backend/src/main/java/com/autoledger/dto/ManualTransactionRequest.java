@@ -1,12 +1,13 @@
 package com.autoledger.dto;
 
+import com.autoledger.enums.TxType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record ManualTransactionRequest(
 		@NotBlank String txDate,
-		@NotBlank String txType,
+		@NotNull TxType txType,
 		@NotBlank String storeName,
 		@NotNull @Positive Long amount,
 		String paymentMethod,

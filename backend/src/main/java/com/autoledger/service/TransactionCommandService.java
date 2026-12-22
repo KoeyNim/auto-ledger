@@ -6,6 +6,7 @@ import com.autoledger.dto.TransactionDto;
 import com.autoledger.entity.Category;
 import com.autoledger.entity.CategoryRule;
 import com.autoledger.entity.LedgerTransaction;
+import com.autoledger.enums.SourceType;
 import com.autoledger.repository.CategoryRepository;
 import com.autoledger.repository.CategoryRuleRepository;
 import com.autoledger.repository.LedgerTransactionRepository;
@@ -124,7 +125,7 @@ public class TransactionCommandService {
 				.paymentMethod(paymentMethod)
 				.category(category)
 				.memo(request.memo())
-				.sourceType("MANUAL")
+				.sourceType(SourceType.MANUAL)
 				.dedupHash(dedupHash)
 				.build();
 

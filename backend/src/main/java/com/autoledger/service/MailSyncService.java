@@ -1,5 +1,6 @@
 package com.autoledger.service;
 
+import com.autoledger.enums.SourceType;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Flags;
 import jakarta.mail.Folder;
@@ -136,7 +137,7 @@ public class MailSyncService {
 
 			if (lower.endsWith(".zip") || lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
 				try (InputStream is = part.getInputStream()) {
-					int saved = ingestService.processFileStream(fileName, is, "EMAIL");
+					int saved = ingestService.processFileStream(fileName, is, SourceType.EMAIL);
 					log.info("첨부파일 처리 완료: {} -> 신규 {}건 저장", fileName, saved);
 					count += saved;
 				} catch (Exception e) {

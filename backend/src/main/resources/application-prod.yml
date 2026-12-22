@@ -1,0 +1,11 @@
+# 운영/실사용 환경 프로필 (--spring.profiles.active=prod)
+spring:
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+
+ledger:
+  mock:
+    enabled: false

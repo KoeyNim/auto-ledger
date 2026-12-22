@@ -22,6 +22,16 @@ Spring Boot 4.1.2 (Java 25, Gradle 9.8.2, Spring Data JPA) 백엔드와 React (T
 3. **로컬 파일 DB 기본 내장 (H2 Embedded File Mode)**
    - 별도 DB 서버를 설치하거나 구동하지 않아도 `~/ledger-db/ledger_data.mv.db` 로컬 파일에 데이터가 영구 보존됩니다. (추후 MariaDB/MySQL 등으로 즉시 전환 가능)
 
+4. **기동 시 초기화 작업 분리 및 ON/OFF 제어 (`runner`)**
+   - `DefaultCategoryInitializer` (`@Order(1)`): DB가 비어 있을 때 기본 카테고리 및 자동 분류 규칙 생성 (`ledger.init.default-categories-enabled`)
+   - `MockDataInitializer` (`@Order(2)`): 개발/테스트용 Mock 거래 내역 생성 (`ledger.mock.enabled=true` 또는 `dev` 프로필일 때만 실행)
+   - `StartupMailSyncRunner` (`@Order(3)`): 기동 시 IMAP 메일함 자동 수집 (`ledger.mail.enabled=true`일 때만 실행)
+
+5. **가계부 대시보드 UI (`frontend`)**
+   - 초기 진입 시 현재 연·월 기준 자동 조회 및 수동 입력 폼 오늘 날짜 자동 세팅
+   - 거래 내역 필터(`전체`/`미분류`/`지출`/`수입`), 가맹점명 검색, 클라이언트 페이징(`10`/`20`/`50건씩` 선택 및 페이지 이동 바) 지원
+   - 월별 요약 카드(수입·지출·순저축·미분류), 항목별 지출 비중 바, 현금/이체 수동 단건 등록 폼 제공
+
 ---
 
 ## 프로젝트 구조
@@ -36,17 +46,21 @@ auto-ledger/
 │   │   ├── controller/       # 가계부 API (LedgerImportController) & 헬스체크
 │   │   ├── dto/              # 요청/응답 DTO
 │   │   ├── entity/           # Category, CategoryRule, LedgerTransaction
+│   │   ├── enums/            # TxType, SourceType, CategoryColor, DefaultCategory
 │   │   ├── repository/       # Spring Data JPA Repositories
-│   │   ├── runner/           # 초기 데이터 시딩 및 기동 시 이메일 수집 (StartupMailSyncRunner)
+│   │   ├── runner/           # DefaultCategoryInitializer, MockDataInitializer, StartupMailSyncRunner
 │   │   └── service/          # LedgerIngestService, MailSyncService, TransactionCommandService
 │   ├── src/main/resources/
 │   │   ├── application.yml        # 공통 설정 (Git 추적 대상, 민감정보 미포함)
+│   │   ├── application-dev.yml    # 개발/테스트 프로필 (Mock 데이터 ON, SQL 로그 ON)
+│   │   ├── application-prod.yml   # 실사용/운영 프로필 (Mock 데이터 OFF, H2 콘솔 OFF)
 │   │   ├── application-secret.yml # 로컬 전용 민감정보 설정 (.gitignore 제외 대상)
 │   │   └── schema-reference.sql   # DDL 스키마 레퍼런스
 │   ├── build.gradle
 │   └── gradle.properties     # 로컬 JDK 25 경로 지정
 └── frontend/                 # React 18 + TypeScript + Vite + Tailwind CSS
     ├── src/
+    │   ├── types/ledger.ts   # TxType, SourceType, CategoryColor, DefaultCategoryName 상수 및 타입
     │   └── App.tsx           # 가계부 대시보드 (현재 월 자동 조회, 페이징, 요약 카드, 원클릭 미분류 정리, 수동 입력, 지출 비중)
     ├── package.json
     └── vite.config.ts        # /api -> http://127.0.0.1:8080 프록시 설정
@@ -83,6 +97,19 @@ ledger:
 2. **애플리케이션 비밀번호 발급 (2단계 인증 사용 시 필수)**:
    - 네이버 **[내정보]** → **[보안설정]** → **[2단계 인증 (관리)]** → 하단 **[애플리케이션 비밀번호 관리]**에서 생성한 **12자리 비밀번호**를 `application-secret.yml`의 `ledger.mail.password`에 입력 (일반 로그인 비밀번호는 사용 불가)
 
+### 3. 주요 설정 프로퍼티 정리 (`application.yml` / 환경 변수)
+
+| 프로퍼티 | 환경 변수 | 기본값 | 설명 |
+| :--- | :--- | :---: | :--- |
+| `ledger.init.default-categories-enabled` | `LEDGER_DEFAULT_CATEGORIES_ENABLED` | `true` | 최초 기동 시 기본 카테고리·자동분류 룰 생성 여부 |
+| `ledger.mock.enabled` | `LEDGER_MOCK_ENABLED` | `false` | 개발/테스트용 Mock 거래 내역 생성 여부 (`dev` 프로필에서 `true`) |
+| `ledger.file.password` | `LEDGER_FILE_PASSWORD` | *(빈 값)* | 암호 걸린 엑셀/ZIP 파일 해제 비밀번호 |
+| `ledger.mail.enabled` | `LEDGER_MAIL_ENABLED` | `false` | 서버 기동 시 IMAP 메일함 자동 수집 여부 |
+| `ledger.mail.imap-host` | `LEDGER_MAIL_HOST` | `imap.naver.com` | IMAP 메일 서버 호스트 |
+| `ledger.mail.imap-port` | `LEDGER_MAIL_PORT` | `993` | IMAP SSL 포트 |
+| `ledger.mail.username` | `LEDGER_MAIL_USERNAME` | *(빈 값)* | 이메일 아이디 |
+| `ledger.mail.password` | `LEDGER_MAIL_PASSWORD` | *(빈 값)* | 이메일 애플리케이션 비밀번호 |
+
 ---
 
 ## 로컬 구동 방법
@@ -111,8 +138,19 @@ cd backend
 ```
 *(macOS / Linux 환경은 `./gradlew bootRun` 실행)*
 
+- **환경별 실행 (Mock 데이터 ON/OFF)**:
+  - **기본 / 실사용 실행 (`ledger.mock.enabled=false`)**: 기본 카테고리만 생성되며 가짜(Mock) 거래 내역은 넣지 않습니다.
+  - **개발/테스트 프로필 (`dev`, Mock 데이터 ON)**:
+    ```powershell
+    .\gradlew.bat bootRun --args="--spring.profiles.active=dev"
+    ```
+  - **운영 프로필 (`prod`, Mock 데이터 OFF, H2 콘솔 OFF)**:
+    ```powershell
+    .\gradlew.bat bootRun --args="--spring.profiles.active=prod"
+    ```
+  - 또는 `application.yml` / `application-secret.yml`에서 `ledger.mock.enabled: true` / `false`로 직접 제어할 수 있습니다.
 - 콘솔에 `Started AutoLedgerBackendApplication` 로그가 출력되면 준비 완료입니다.
-- 최초 기동 시 기본 카테고리 및 샘플 데이터가 자동 생성되며, `ledger.mail.enabled: true`인 경우 미수집 이메일을 자동으로 동기화합니다.
+- `ledger.mail.enabled: true`인 경우 기동 시 미수집 이메일을 자동으로 동기화합니다.
 
 #### ② 터미널 2 — Frontend 실행 (포트: `5173`)
 ```powershell
