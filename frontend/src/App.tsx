@@ -72,11 +72,21 @@ const SAMPLE_TRANSACTIONS: Transaction[] = [
   },
 ]
 
+function getTodayLocalDateString(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export default function App() {
-  const [year, setYear] = useState<number>(2026)
-  const [month, setMonth] = useState<number>(11)
+  const [year, setYear] = useState<number>(() => new Date().getFullYear())
+  const [month, setMonth] = useState<number>(() => new Date().getMonth() + 1)
   const [filterMode, setFilterMode] = useState<'ALL' | 'UNCLASSIFIED' | 'EXPENSE' | 'INCOME'>('ALL')
   const [searchKeyword, setSearchKeyword] = useState<string>('')
+  const [currentPage, setCurrentPage] = useState<number>(1)
+  const [pageSize, setPageSize] = useState<number>(10)
   const [autoRuleChecked, setAutoRuleChecked] = useState<Record<number, boolean>>({})
   const [ruleKeywords, setRuleKeywords] = useState<Record<number, string>>({})
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES)
@@ -85,14 +95,14 @@ export default function App() {
   const [syncing, setSyncing] = useState<boolean>(false)
 
   // 수동 입력 폼 State
-  const [manualForm, setManualForm] = useState({
-    txDate: '2026-11-14',
+  const [manualForm, setManualForm] = useState(() => ({
+    txDate: getTodayLocalDateString(),
     txType: 'EXPENSE' as 'INCOME' | 'EXPENSE' | 'TRANSFER',
     storeName: '',
     amount: '',
     paymentMethod: '현금',
     categoryId: 1,
-  })
+  }))
 
   const loadDataFromBackend = async (targetYear: number, targetMonth: number) => {
     try {
@@ -271,6 +281,36 @@ export default function App() {
     })
   }, [transactions, filterMode, searchKeyword])
 
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [year, month, filterMode, searchKeyword, pageSize])
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return filteredTransactions.slice(startIndex, startIndex + pageSize)
+  }, [filteredTransactions, currentPage, pageSize])
+
+  const pageNumbers = useMemo(() => {
+    const maxVisible = 5
+    const half = Math.floor(maxVisible / 2)
+    let start = Math.max(1, currentPage - half)
+    const end = Math.min(totalPages, start + maxVisible - 1)
+    start = Math.max(1, end - maxVisible + 1)
+    const pages: number[] = []
+    for (let i = start; i <= end; i++) {
+      pages.push(i)
+    }
+    return pages
+  }, [currentPage, totalPages])
+
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, { name: string; colorCode: string; sum: number }>()
     for (const tx of transactions) {
@@ -391,20 +431,32 @@ export default function App() {
               </button>
             </div>
 
-            <input
-              type="text"
-              placeholder="가맹점명 검색..."
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="가맹점명 검색..."
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
+              />
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                aria-label="페이지당 표시 건수"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-600 focus:border-blue-500 focus:outline-none"
+              >
+                <option value={10}>10건씩</option>
+                <option value={20}>20건씩</option>
+                <option value={50}>50건씩</option>
+              </select>
+            </div>
           </div>
 
           <div className="divide-y divide-slate-100">
             {filteredTransactions.length === 0 && (
               <p className="py-10 text-center text-sm text-slate-400">표시할 거래 내역이 없습니다.</p>
             )}
-            {filteredTransactions.map((tx) => (
+            {paginatedTransactions.map((tx) => (
               <div key={tx.txId} className="py-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -482,6 +534,63 @@ export default function App() {
               </div>
             ))}
           </div>
+
+          {/* 페이지네이션 바 */}
+          {filteredTransactions.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
+              <span className="text-xs text-slate-500">
+                총 {filteredTransactions.length}건 중 {(currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, filteredTransactions.length)}건 표시 ({currentPage} / {totalPages}{' '}
+                페이지)
+              </span>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  «
+                </button>
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  이전
+                </button>
+
+                {pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`min-w-[30px] rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                      page === currentPage
+                        ? 'bg-slate-900 text-white'
+                        : 'border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  다음
+                </button>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  »
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* 우측(4칸): 수동 단건 입력 폼 & 항목별 지출 비중 */}
