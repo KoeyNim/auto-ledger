@@ -47,9 +47,9 @@ auto-ledger/
 │   └── gradle.properties     # 로컬 JDK 25 경로 지정
 └── frontend/                 # React 18 + TypeScript + Vite + Tailwind CSS
     ├── src/
-    │   └── App.tsx           # 가계부 대시보드 (요약 카드, 원클릭 미분류 정리, 수동 입력, 지출 비중)
+    │   └── App.tsx           # 가계부 대시보드 (현재 월 자동 조회, 페이징, 요약 카드, 원클릭 미분류 정리, 수동 입력, 지출 비중)
     ├── package.json
-    └── vite.config.ts        # /api -> http://localhost:8080 프록시 설정
+    └── vite.config.ts        # /api -> http://127.0.0.1:8080 프록시 설정
 ```
 
 ---
@@ -85,23 +85,58 @@ ledger:
 
 ---
 
-## 실행 방법
+## 로컬 구동 방법
 
-### 1. Backend 실행 (포트: `8080`)
+백엔드(Spring Boot, `8080`)와 프론트엔드(Vite React, `5173`)를 **각각 별도의 터미널에서 실행**합니다.
 
+### 1. 사전 요구 사항
+- **Java**: JDK 25 (`backend/gradle.properties`의 `org.gradle.java.home` 경로가 본인 PC의 JDK 25 설치 경로와 일치해야 합니다.)
+- **Node.js**: v18 이상 (npm 포함)
+
+### 2. 최초 1회 준비 (클론 직후)
+1. **프론트엔드 의존성 설치**:
+   ```powershell
+   cd frontend
+   npm install
+   ```
+2. **로컬 비밀번호/메일 설정** *(엑셀 암호 해제 및 이메일 동기화 사용 시)*:
+   - 위 안내에 따라 `backend/src/main/resources/application-secret.yml` 파일을 작성합니다.
+
+### 3. 서버 실행 (터미널 2개 사용)
+
+#### ① 터미널 1 — Backend 실행 (포트: `8080`, 먼저 실행 권장)
 ```powershell
 cd backend
 .\gradlew.bat bootRun
 ```
+*(macOS / Linux 환경은 `./gradlew bootRun` 실행)*
 
-- H2 DB 콘솔: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:~/ledger-db/ledger_data;AUTO_SERVER=TRUE;MODE=MySQL`)
-- 헬스체크 API: `http://localhost:8080/api/health`
+- 콘솔에 `Started AutoLedgerBackendApplication` 로그가 출력되면 준비 완료입니다.
+- 최초 기동 시 기본 카테고리 및 샘플 데이터가 자동 생성되며, `ledger.mail.enabled: true`인 경우 미수집 이메일을 자동으로 동기화합니다.
 
-### 2. Frontend 실행 (포트: `5173`)
-
+#### ② 터미널 2 — Frontend 실행 (포트: `5173`)
 ```powershell
 cd frontend
 npm run dev
 ```
 
-- 대시보드 접속: `http://localhost:5173`
+### 4. 접속 및 연동 확인
+- **가계부 대시보드**: `http://localhost:5173`
+  - 진입 시 현재 연·월 기준으로 자동 조회됩니다.
+  - 상단에 **`● DB 연동됨`** 배지가 표시되면 백엔드와 정상 연동된 상태입니다. (`○ 로컬 미리보기 모드`로 보이면 백엔드 실행 상태를 확인하세요.)
+- **백엔드 헬스체크 API**: `http://localhost:8080/api/health`
+- **H2 DB 웹 콘솔**: `http://localhost:8080/h2-console`
+  - JDBC URL: `jdbc:h2:file:~/ledger-db/ledger_data;AUTO_SERVER=TRUE;MODE=MySQL`
+  - User Name: `sa` / Password: *(비워둠)*
+
+### 5. 종료 방법
+- 실행 중인 각 터미널에서 `Ctrl + C`로 종료합니다.
+- 거래 내역과 자동 분류 규칙은 로컬 H2 파일(`~/ledger-db/ledger_data.mv.db`)에 영구 저장되므로 다음 구동 시 그대로 유지됩니다.
+
+### 6. 트러블슈팅
+- **`[vite] http proxy error ... ECONNREFUSED 127.0.0.1:8080`**
+  - 백엔드(`8080` 포트)가 꺼져 있거나 아직 기동 중일 때 발생합니다. 터미널 1에서 `.\gradlew.bat bootRun` 실행이 완료된 뒤 브라우저를 새로고침하세요.
+- **Gradle 실행 시 Java 버전 오류**
+  - `backend/gradle.properties`의 `org.gradle.java.home` 경로를 본인 PC의 JDK 25 경로로 수정하세요.
+- **이메일 동기화 인증 오류 (`AuthenticationFailedException`)**
+  - 네이버 메일 `IMAP/SMTP 사용함` 설정 여부와 12자리 애플리케이션 비밀번호를 확인한 뒤 백엔드 서버를 재시작하세요.
